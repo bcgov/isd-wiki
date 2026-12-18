@@ -9,14 +9,17 @@
 # out from under the extension pins. Bump this and the REL branch below
 # together.
 #
-# The digest pins the 1.46.2 build that ships PHP 8.3.36, the release that
-# fixes PHP2Shell (CVE-2026-109618, CVE-2026-109619). PHP here is compiled
+# The digest pins the 1.46.5 build that ships PHP 8.3.38, the release that
+# fixes the December 2026 batch of 15 PHP CVEs, including the five Critical
+# ones (CVE-2026-128988, CVE-2026-151070, CVE-2026-151113, CVE-2026-150630,
+# CVE-2026-150691). It also carries the earlier PHP2Shell fix from 8.3.36
+# (CVE-2026-109618, CVE-2026-109619). PHP here is compiled
 # into /usr/local by the official php base image, and php-fpm runs from
 # /usr/local/sbin; Alpine's php83 apk packages install a separate copy that
 # never runs, so PHP is patched by moving this digest, not with apk. To pick
 # up a newer patch release, update the digest from:
 #   docker buildx imagetools inspect mediawiki:1.46-fpm-alpine
-FROM mediawiki:1.46-fpm-alpine@sha256:1ede4aec22754a0ec6f1293b2d4b0dc651c4234c730b95b0dff55fb12092f5d2
+FROM mediawiki:1.46-fpm-alpine@sha256:db4859b9eb501f9abd9e39225ccdb9c36adf28e4f600fcad501cb756cc48852b
 
 # --- System dependencies ---
 # Add necessary system packages not included in the base image,
@@ -200,6 +203,11 @@ RUN set -eux; \
 # Raises the pool off the stock pm.max_children = 5. Named to sort last in the
 # php-fpm.d/*.conf glob so it overrides www.conf. See the file for sizing notes.
 COPY php-fpm-pool.conf /usr/local/etc/php-fpm.d/zzz-isd-wiki.conf
+
+# --- PHP hardening ---
+# Pins OPcache JIT off and the default charset to UTF-8 explicitly, rather
+# than relying on upstream defaults. See the file for why.
+COPY php-hardening.ini /usr/local/etc/php/conf.d/zzz-isd-wiki-hardening.ini
 
 # --- Final Permissions and Volume ---
 RUN mkdir -p /var/www/data
